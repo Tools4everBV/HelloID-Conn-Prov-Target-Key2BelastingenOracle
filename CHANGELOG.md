@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com), and this project adheres to [Semantic Versioning](https://semver.org).
 
+## [2.1.0] - 2026-12-17
+
+### Added
+
+- Connector settings `DisableAccount` and `DeleteAccount` (both enabled by default, so existing behavior is unchanged). When switched off, the Disable or Delete action is skipped and only an audit log without error is written, so a HelloID notification can inform functional management that a manual action is needed. This also applies to governance reconciliation resolutions.
+- README: section "Skipping disable and delete" and the two settings in the connection settings table.
 ## [2.0.0] - 2026-09-30
 
 ### Added
