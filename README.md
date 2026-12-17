@@ -30,6 +30,7 @@
     - [HelloID Icon URL](#helloid-icon-url)
     - [Requirements](#requirements)
     - [Connection settings](#connection-settings)
+    - [Behavior settings](#behavior-settings)
     - [Correlation configuration](#correlation-configuration)
     - [Field mapping](#field-mapping)
     - [Account reference](#account-reference)
@@ -46,12 +47,15 @@
     - [Permission import](#permission-import)
     - [Account import](#account-import)
     - [Delete behavior](#delete-behavior)
+    - [Skipping disable and delete](#skipping-disable-and-delete)
     - [Governance reconciliation resolutions](#governance-reconciliation-resolutions)
     - [Integrated security](#integrated-security)
     - [Query execution](#query-execution)
     - [Common Oracle errors](#common-oracle-errors)
   - [Development resources](#development-resources)
     - [Database objects](#database-objects)
+    - [API endpoints](#api-endpoints)
+    - [API documentation](#api-documentation)
     - [Oracle documentation](#oracle-documentation)
     - [Script conventions](#script-conventions)
   - [Getting help](#getting-help)
@@ -152,6 +156,13 @@ The following settings are required to connect to the Oracle database.
 | Username | Oracle service account username. Leave Username and Password empty for integrated security. | No |
 | Password | Oracle service account password. Leave Username and Password empty for integrated security. | No |
 | DropCascade | Use `DROP USER ... CASCADE` on delete, which also drops all objects owned by the user. When disabled, `DROP USER` fails if the user owns objects. | No |
+
+### Behavior settings
+
+| Setting | Description | Mandatory |
+| ------- | ----------- | --------- |
+| DisableAccount | **Enabled by default.** When switched off, the Disable action (`ACCOUNT LOCK`) is skipped and only an audit log is written. [Read more](#skipping-disable-and-delete) | No |
+| DeleteAccount | **Enabled by default.** When switched off, the Delete action is skipped and only an audit log is written. [Read more](#skipping-disable-and-delete) | No |
 
 ### Correlation configuration
 
@@ -297,9 +308,22 @@ Delete is a hard delete: the Oracle user is dropped, not disabled, so nothing of
 >
 > Delete also revokes roles and system privileges that were granted **outside HelloID**, and only drops the user when all revokes succeeded. This was built for the specific requirements of one implementation; confirm with the database administrator that this is desired, or reduce `delete.ps1` to only `DROP USER`. See [Fit For Purpose (FFP)](#fit-for-purpose-ffp).
 
+### Skipping disable and delete
+
+The settings `DisableAccount` and `DeleteAccount` are both enabled by default, which keeps the behavior described above. When a setting is switched off in the connector configuration, the corresponding action is **skipped**:
+
+- Disable does not execute `ACCOUNT LOCK`, and delete does not revoke any roles or system privileges and does not drop the user. The Oracle user is left unchanged.
+- No error is raised; HelloID writes an audit log (`Skipped disabling` / `Skipped deleting`, `IsError = false`). A HelloID notification on the Disable or Delete action can be used to inform functional management, who then perform the action manually. Configure and test the notification in HelloID.
+- The action is only skipped when it would actually change the account; an account that is already disabled or deleted still reports `NoChanges`.
+- Governance reconciliation resolutions for Disable and Delete are skipped as well.
+- HelloID revokes the permissions it manages when the account entitlement is revoked. The settings only skip the Disable and Delete actions, so the account can remain without those permissions (roles and system privileges).
+- Only an explicitly switched-off setting skips the action. A setting that is missing from the configuration (for example in an existing implementation that has not saved the configuration since this option was added) behaves as before.
+
+> [!IMPORTANT]
+> HelloID treats a skipped action as successful: after a skipped Delete the account reference is removed from the person, while the account still exists in the target system. When correlation is enabled, a later create correlates with the existing account. The account import reports the actual state of the target system.
 ### Governance reconciliation resolutions
 
-Delete and Disable (`ACCOUNT LOCK`) can be triggered from governance reconciliation (`$actionContext.ReconciliationOrigin = 'reconciliation'`), where no person context and no field mapping are available. Both actions only use the account reference, so no hardcoded values are needed. When `outputContext.Data` is empty, `USERNAME` and `ACCOUNT_STATUS` are used as output fields.
+Delete and Disable (`ACCOUNT LOCK`) can be triggered from governance reconciliation (`$actionContext.ReconciliationOrigin = 'reconciliation'`), where no person context and no field mapping are available. Both actions only use the account reference, so no hardcoded values are needed. The settings `DisableAccount` and `DeleteAccount` also apply, see [Skipping disable and delete](#skipping-disable-and-delete). When `outputContext.Data` is empty, `USERNAME` and `ACCOUNT_STATUS` are used as output fields.
 
 ### Integrated security
 
@@ -341,6 +365,13 @@ The following database objects and statements are used by the connector:
 | `CREATE USER` / `ALTER USER` / `DROP USER` | Create, update, enable, disable, delete | Manage the Oracle user |
 | `GRANT` / `REVOKE` | Grant, revoke, delete | Manage roles and system privileges |
 
+### API endpoints
+
+This connector does not use an API. It connects directly to the Oracle database through the `System.Data.OracleClient` provider and executes SQL statements, so there are no API endpoints. The database objects it uses are listed in [Database objects](#database-objects).
+
+### API documentation
+
+There is no API. The SQL statements and data dictionary views used by the connector are documented in the [Oracle documentation](#oracle-documentation).
 ### Oracle documentation
 
 - [CREATE USER](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/CREATE-USER.html)
