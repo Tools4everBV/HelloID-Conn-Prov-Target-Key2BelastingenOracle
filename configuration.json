@@ -40,5 +40,23 @@
             "label": "Use DROP USER ... CASCADE on delete",
             "description": "If enabled, delete performs 'DROP USER <username> CASCADE'. If disabled, delete performs a plain 'DROP USER <username>' (fails if the user owns database objects)."
         }
+    },
+    {
+        "key": "DisableAccount",
+        "type": "checkbox",
+        "defaultValue": true,
+        "templateOptions": {
+            "label": "Disable account",
+            "description": "Whether the Disable action is actually performed or skipped when the account access entitlement is revoked. Enabled (default): the account is disabled. Disabled: the Disable action is skipped and only an audit log is written, so a HelloID notification can inform functional management, who then disable the account manually. This also applies to governance reconciliation resolutions."
+        }
+    },
+    {
+        "key": "DeleteAccount",
+        "type": "checkbox",
+        "defaultValue": true,
+        "templateOptions": {
+            "label": "Delete account",
+            "description": "Whether the Delete action is actually performed or skipped when the account entitlement is revoked. Enabled (default): the account is deleted. Disabled: the Delete action is skipped and only an audit log is written, so a HelloID notification can inform functional management, who then delete the account manually. This also applies to governance reconciliation resolutions."
+        }
     }
 ]
