@@ -30,6 +30,7 @@
     - [HelloID Icon URL](#helloid-icon-url)
     - [Requirements](#requirements)
     - [Connection settings](#connection-settings)
+    - [Behavior settings](#behavior-settings)
     - [Correlation configuration](#correlation-configuration)
     - [Field mapping](#field-mapping)
     - [Account reference](#account-reference)
@@ -53,6 +54,8 @@
     - [Common Oracle errors](#common-oracle-errors)
   - [Development resources](#development-resources)
     - [Database objects](#database-objects)
+    - [API endpoints](#api-endpoints)
+    - [API documentation](#api-documentation)
     - [Oracle documentation](#oracle-documentation)
     - [Script conventions](#script-conventions)
   - [Getting help](#getting-help)
@@ -153,6 +156,11 @@ The following settings are required to connect to the Oracle database.
 | Username | Oracle service account username. Leave Username and Password empty for integrated security. | No |
 | Password | Oracle service account password. Leave Username and Password empty for integrated security. | No |
 | DropCascade | Use `DROP USER ... CASCADE` on delete, which also drops all objects owned by the user. When disabled, `DROP USER` fails if the user owns objects. | No |
+
+### Behavior settings
+
+| Setting | Description | Mandatory |
+| ------- | ----------- | --------- |
 | DisableAccount | **Enabled by default.** When switched off, the Disable action (`ACCOUNT LOCK`) is skipped and only an audit log is written. [Read more](#skipping-disable-and-delete) | No |
 | DeleteAccount | **Enabled by default.** When switched off, the Delete action is skipped and only an audit log is written. [Read more](#skipping-disable-and-delete) | No |
 
@@ -308,6 +316,7 @@ The settings `DisableAccount` and `DeleteAccount` are both enabled by default, w
 - No error is raised; HelloID writes an audit log (`Skipped disabling` / `Skipped deleting`, `IsError = false`). A HelloID notification on the Disable or Delete action can be used to inform functional management, who then perform the action manually. Configure and test the notification in HelloID.
 - The action is only skipped when it would actually change the account; an account that is already disabled or deleted still reports `NoChanges`.
 - Governance reconciliation resolutions for Disable and Delete are skipped as well.
+- HelloID revokes the permissions it manages when the account entitlement is revoked. The settings only skip the Disable and Delete actions, so the account can remain without those permissions (roles and system privileges).
 - Only an explicitly switched-off setting skips the action. A setting that is missing from the configuration (for example in an existing implementation that has not saved the configuration since this option was added) behaves as before.
 
 > [!IMPORTANT]
@@ -356,6 +365,13 @@ The following database objects and statements are used by the connector:
 | `CREATE USER` / `ALTER USER` / `DROP USER` | Create, update, enable, disable, delete | Manage the Oracle user |
 | `GRANT` / `REVOKE` | Grant, revoke, delete | Manage roles and system privileges |
 
+### API endpoints
+
+This connector does not use an API. It connects directly to the Oracle database through the `System.Data.OracleClient` provider and executes SQL statements, so there are no API endpoints. The database objects it uses are listed in [Database objects](#database-objects).
+
+### API documentation
+
+There is no API. The SQL statements and data dictionary views used by the connector are documented in the [Oracle documentation](#oracle-documentation).
 ### Oracle documentation
 
 - [CREATE USER](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/CREATE-USER.html)
