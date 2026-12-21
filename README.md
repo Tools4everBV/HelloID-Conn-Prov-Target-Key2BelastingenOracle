@@ -314,7 +314,7 @@ The settings `DisableAccount` and `DeleteAccount` are both enabled by default, w
 
 - Disable does not execute `ACCOUNT LOCK`, and delete does not revoke any roles or system privileges and does not drop the user. The Oracle user is left unchanged.
 - No error is raised; HelloID writes an audit log (`Skipped disabling` / `Skipped deleting`, `IsError = false`). A HelloID notification on the Disable or Delete action can be used to inform functional management, who then perform the action manually. Configure and test the notification in HelloID.
-- The action is only skipped when it would actually change the account; an account that is already disabled or deleted still reports `NoChanges`.
+- An account that is already disabled still reports `NoChanges`, and an account that no longer exists reports that it does not exist. Delete has no `NoChanges` state, so for an existing user the skip always applies.
 - Governance reconciliation resolutions for Disable and Delete are skipped as well.
 - HelloID revokes the permissions it manages when the account entitlement is revoked. The settings only skip the Disable and Delete actions, so the account can remain without those permissions (roles and system privileges).
 - Only an explicitly switched-off setting skips the action. A setting that is missing from the configuration (for example in an existing implementation that has not saved the configuration since this option was added) behaves as before.
