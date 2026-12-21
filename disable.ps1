@@ -156,7 +156,29 @@ try {
     }
     Write-Information "Determined action: [$action]"
 
+    # DisableAccount: when switched off in the configuration the account is left unchanged and only an audit log is written, so a HelloID notification can inform functional management.
+    # Only skipped when the account would actually change; an already disabled account stays NoChanges. Also applies to governance reconciliation resolutions.
+    $disableAccountEnabled = $actionContext.Configuration.DisableAccount -ne $false
+    if ($action -eq 'DisableAccount' -and -not $disableAccountEnabled) {
+        $outputContext.Data = ($correlatedAccount | Select-Object -Property $outputFields | ConvertTo-Json -Depth 10 | ConvertFrom-Json)
+        $action = 'SkipDisableAccount'
+        Write-Information "Automatic disable is turned off. Determined action changed to: [$action]"
+    }
+
     switch ($action) {
+        'SkipDisableAccount' {
+            if (-not ($actionContext.DryRun -eq $true)) {
+                $outputContext.AuditLogs.Add([PSCustomObject]@{
+                        Action  = 'DisableAccount'
+                        Message = "Skipped disabling account with AccountReference: [$($actionContext.References.Account)]. Reason: automatic disable is turned off (DisableAccount). Functional management must review and lock the Oracle user manually."
+                        IsError = $false
+                    })
+            }
+            else {
+                Write-Information "[DryRun] Would skip disabling account with AccountReference: [$($actionContext.References.Account)]. Reason: automatic disable is turned off (DisableAccount)"
+            }
+            break
+        }
         'DisableAccount' {
             $actionMessage = "disabling Oracle user [$($actionContext.References.Account)]"
             $queryDisableAccount = "

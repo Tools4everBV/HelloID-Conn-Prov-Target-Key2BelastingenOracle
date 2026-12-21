@@ -200,10 +200,32 @@ try {
     else {
         $actions.Add('NotFound')
     }
+    # DeleteAccount: when switched off in the configuration the account is left unchanged and only an audit log is written, so a HelloID notification can inform functional management.
+    # Only skipped when the account would actually be deleted (no roles or system privileges are revoked either). Also applies to governance reconciliation resolutions.
+    $deleteAccountEnabled = $actionContext.Configuration.DeleteAccount -ne $false
+    if ($actions -contains 'DeleteAccount' -and -not $deleteAccountEnabled) {
+        $outputContext.Data = $outputContext.PreviousData
+        $actions.Clear()
+        $actions.Add('SkipDeleteAccount')
+        Write-Information 'Automatic delete is turned off. No roles or system privileges are revoked and the user is not dropped.'
+    }
     Write-Information "Determined actions: [$($actions -join ', ')]"
 
     foreach ($action in $actions) {
         switch ($action) {
+            'SkipDeleteAccount' {
+                if (-not ($actionContext.DryRun -eq $true)) {
+                    $outputContext.AuditLogs.Add([PSCustomObject]@{
+                            Action  = 'DeleteAccount'
+                            Message = "Skipped deleting account with AccountReference: [$($actionContext.References.Account)]. Reason: automatic delete is turned off (DeleteAccount). Functional management must review and delete the Oracle user manually."
+                            IsError = $false
+                        })
+                }
+                else {
+                    Write-Information "[DryRun] Would skip deleting account with AccountReference: [$($actionContext.References.Account)]. Reason: automatic delete is turned off (DeleteAccount)"
+                }
+                break
+            }
             'RevokeRoles' {
                 $actionMessage = "revoking roles [$($assignedRoles -join ', ')] from Oracle user [$($actionContext.References.Account)]"
                 $queryRevokeRoles = "
