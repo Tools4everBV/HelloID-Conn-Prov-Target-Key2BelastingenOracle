@@ -321,6 +321,7 @@ The settings `DisableAccount` and `DeleteAccount` are both enabled by default, w
 
 > [!IMPORTANT]
 > HelloID treats a skipped action as successful: after a skipped Delete the account reference is removed from the person, while the account still exists in the target system. When correlation is enabled, a later create correlates with the existing account. The account import reports the actual state of the target system.
+
 ### Governance reconciliation resolutions
 
 Delete and Disable (`ACCOUNT LOCK`) can be triggered from governance reconciliation (`$actionContext.ReconciliationOrigin = 'reconciliation'`), where no person context and no field mapping are available. Both actions only use the account reference, so no hardcoded values are needed. The settings `DisableAccount` and `DeleteAccount` also apply, see [Skipping disable and delete](#skipping-disable-and-delete). When `outputContext.Data` is empty, `USERNAME` and `ACCOUNT_STATUS` are used as output fields.
@@ -372,6 +373,7 @@ This connector does not use an API. It connects directly to the Oracle database 
 ### API documentation
 
 There is no API. The SQL statements and data dictionary views used by the connector are documented in the [Oracle documentation](#oracle-documentation).
+
 ### Oracle documentation
 
 - [CREATE USER](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/CREATE-USER.html)
